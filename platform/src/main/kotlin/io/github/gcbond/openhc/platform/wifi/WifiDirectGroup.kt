@@ -411,7 +411,7 @@ class WifiDirectGroupOwner(
         val m = manager
         val ch = channel
         if (m == null || ch == null) {
-            thread.quitSafely()
+            quitThread()
             return
         }
         log("拆掉直连组")
@@ -427,7 +427,7 @@ class WifiDirectGroupOwner(
                     // 关不掉也无妨：进程退出时系统会清掉。
                 }
             }
-            thread.quitSafely()
+            quitThread()
         }
         // 拆完组再把指定过的信道设回不限制（没指定过就直接收尾）。
         var removed = false
@@ -701,4 +701,14 @@ private object LegacyP2pChannels {
             "调用出错：${e.message}"
         }
     }
+
+    /** quitSafely 是 API 18；4.1/4.2 退回 quit()（这里已先 removeCallbacksAndMessages）。 */
+    private fun quitThread() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
+            thread.quitSafely()
+        } else {
+            thread.quit()
+        }
+    }
+
 }
