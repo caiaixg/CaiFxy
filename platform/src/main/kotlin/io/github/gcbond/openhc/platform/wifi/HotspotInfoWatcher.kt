@@ -1,5 +1,6 @@
 package io.github.gcbond.openhc.platform.wifi
 
+import android.annotation.SuppressLint
 import android.net.wifi.WifiManager
 import android.os.Build
 import java.lang.reflect.InvocationHandler
@@ -19,6 +20,9 @@ import java.util.concurrent.Executor
  *
  * 线程：[register]、[unregister]、[reset] 在调用方线程上调；系统的回调经 [executor] 交付，结果写进 @Volatile 字段。
  */
+// 反射涉及的 API（ReflectiveOperationException 等）只在 register() 的 TIRAMISU 版本判断之后才会走到，
+// 老系统上这些类根本不会被加载；lint 不理解这个保护，属误报。
+@SuppressLint("NewApi")
 internal class HotspotInfoWatcher(
     private val wifi: WifiManager,
     private val executor: Executor,

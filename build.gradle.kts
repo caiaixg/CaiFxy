@@ -15,20 +15,6 @@ plugins {
 val catalog = libs
 
 subprojects {
-    // 临时：让 lint 把全部错误打到日志，便于一次性收集（诊断完成后移除）。
-    plugins.withId("com.android.application") {
-        extensions.configure<com.android.build.gradle.ApplicationExtension> {
-            lint.abortOnError = false
-            lint.textReport = true
-        }
-    }
-    plugins.withId("com.android.library") {
-        extensions.configure<com.android.build.gradle.LibraryExtension> {
-            lint.abortOnError = false
-            lint.textReport = true
-        }
-    }
-
     // 纯 JVM 模块（协议核心）：产出 Java 11 字节码，测试用 JUnit 4。
     plugins.withId("org.jetbrains.kotlin.jvm") {
         extensions.configure<JavaPluginExtension> {
