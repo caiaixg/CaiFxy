@@ -2,6 +2,7 @@ package io.github.gcbond.openhc.platform.wifi
 
 import android.content.Context
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -54,7 +55,13 @@ class CarHotspot(
         handler.post {
             stopped = true
             handler.removeCallbacksAndMessages(null)
-            thread.quitSafely()
+            // quitSafely 是 API 18；安卓 4.1（16）/4.2（17）退回 quit()。
+            // 这里已先 removeCallbacksAndMessages，遗留消息不会执行，低版本用 quit 同样安全。
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
+                thread.quitSafely()
+            } else {
+                thread.quit()
+            }
         }
     }
 
