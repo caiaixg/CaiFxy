@@ -659,6 +659,15 @@ class WifiDirectGroupOwner(
         /** 安卓 6～9 指定信道时等系统回话的上限。 */
         const val PIN_WAIT_MS = 3_000L
     }
+
+    /** quitSafely 是 API 18；4.1/4.2 退回 quit()（这里已先 removeCallbacksAndMessages）。 */
+    private fun quitThread() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
+            thread.quitSafely()
+        } else {
+            thread.quit()
+        }
+    }
 }
 
 /**
@@ -701,14 +710,4 @@ private object LegacyP2pChannels {
             "调用出错：${e.message}"
         }
     }
-
-    /** quitSafely 是 API 18；4.1/4.2 退回 quit()（这里已先 removeCallbacksAndMessages）。 */
-    private fun quitThread() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
-            thread.quitSafely()
-        } else {
-            thread.quit()
-        }
-    }
-
 }
