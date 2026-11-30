@@ -17,6 +17,18 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: 注入连接参数
+        env:
+          IDENTITY_JSON: ${{ secrets.OPENHC_IDENTITY_JSON }}
+        run: |
+          if [ -n "$IDENTITY_JSON" ]; then
+            mkdir -p "$RUNNER_TEMP/openhc-identity"
+            printf '%s' "$IDENTITY_JSON" > "$RUNNER_TEMP/openhc-identity/openhc-identity.json"
+            echo "OPENHC_IDENTITY_DIR=$RUNNER_TEMP/openhc-identity" >> "$GITHUB_ENV"
+            echo "已注入连接参数"
+          else
+            echo "没有连接参数，构建通用包（装上后需自行配置）"
+          fi
       - name: 检查并构建调试包
         run: ./gradlew --console=plain check assembleDebug
       - name: 上传 APK 产物
