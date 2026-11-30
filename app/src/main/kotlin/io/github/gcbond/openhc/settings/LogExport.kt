@@ -54,8 +54,11 @@ object LogExport {
      * `com.android.documentsui` 整个裁掉了，这时 `ACTION_CREATE_DOCUMENT` 没人接，拉起来只会失败。
      * 所以除了版本号，还要真的查一遍有没有应用能处理这个 intent。
      */
+    /** 纯 JVM 可测的版本分界：4.4（API 19）起系统才有 ACTION_CREATE_DOCUMENT。 */
+    fun hasSaveToChosenFolderOnSdk(sdk: Int): Boolean = sdk >= 19
+
     fun canSaveToChosenFolder(context: Context? = null): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT) return false
+        if (!hasSaveToChosenFolderOnSdk(Build.VERSION.SDK_INT)) return false
         val ctx = context ?: return true
         return ctx.packageManager.resolveActivity(saveIntent(), 0) != null
     }
