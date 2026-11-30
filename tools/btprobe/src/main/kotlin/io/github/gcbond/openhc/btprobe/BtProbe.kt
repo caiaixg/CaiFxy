@@ -39,7 +39,9 @@ class BtProbe(
         var channel: Int? = null
     }
 
-    private val adapter: BluetoothAdapter? = context.getSystemService(BluetoothManager::class.java)?.adapter
+    // getSystemService(Class) 泛型重载是 API 23；探针 minSdk 21，用字符串版兼容。
+    private val adapter: BluetoothAdapter? =
+        (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
     private val listeners = ArrayList<Listener>()
     private val acceptThreads = ArrayList<Thread>()
     private val connections = AtomicInteger()
