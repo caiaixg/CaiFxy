@@ -1,5 +1,6 @@
 package io.github.gcbond.openhc.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -73,6 +74,8 @@ internal class IconView(context: Context) : View(context) {
         layoutParams = android.view.ViewGroup.LayoutParams(sizePx, sizePx)
     }
 
+    // PathParser 是 androidx.core 内部 API，但解析失败已用 runCatching 兜住，这里只是复用它与 Compose 相同的路径数据。
+    @SuppressLint("RestrictedApi")
     override fun onDraw(canvas: Canvas) {
         val data = pathData
         if (data.isEmpty()) return
