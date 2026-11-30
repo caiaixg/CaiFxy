@@ -34,6 +34,7 @@ import java.util.UUID
  * 真的全失败时，用 [diagnose] 给出归因（不在当前用户下 / 蓝牙服务没绑上 / 协议栈拒绝），
  * 而不是笼统地说「车机不让开」。
  */
+@SuppressLint("MissingPermission", "NewApi")
 object RfcommListeners {
 
     /** 一次尝试的结果。[socket] 不为 null 表示开成了（调用方负责关）。 */

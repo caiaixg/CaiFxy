@@ -1,10 +1,13 @@
 package io.github.gcbond.openhc.platform.bluetooth
 
+import android.annotation.SuppressLint
+
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 
 /** 车机蓝牙的现状：开始无线连接前检查条件用。 */
+@SuppressLint("MissingPermission", "NewApi")
 object BluetoothStatus {
 
     enum class State {

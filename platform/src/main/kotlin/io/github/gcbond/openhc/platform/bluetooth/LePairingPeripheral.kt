@@ -42,6 +42,7 @@ import java.util.UUID
  * 权限：安卓 12 起要「附近的设备」（BLUETOOTH_CONNECT、BLUETOOTH_ADVERTISE），更早是清单里的普通蓝牙权限；没有时报 onFailed。
  */
 @android.annotation.TargetApi(android.os.Build.VERSION_CODES.LOLLIPOP)
+@SuppressLint("MissingPermission", "NewApi")
 class LePairingPeripheral(
     context: Context,
     private val adapter: BluetoothAdapter,

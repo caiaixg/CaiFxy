@@ -25,6 +25,7 @@ import java.util.concurrent.LinkedBlockingQueue
  *
  * 安卓 12 起开监听要先拿到「附近的设备」权限（BLUETOOTH_CONNECT），没有时报 onListenFailed。
  */
+@SuppressLint("MissingPermission", "NewApi")
 class RfcommServer(
     private val adapter: BluetoothAdapter,
     private val serviceName: String,

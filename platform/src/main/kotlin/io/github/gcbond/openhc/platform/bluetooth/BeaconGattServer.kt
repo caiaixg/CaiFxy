@@ -30,6 +30,7 @@ import java.util.ArrayDeque
  * 权限：安卓 12 起要「附近的设备」权限（BLUETOOTH_CONNECT），没有时报 onFailed。
  */
 @android.annotation.TargetApi(android.os.Build.VERSION_CODES.LOLLIPOP)
+@SuppressLint("MissingPermission", "NewApi")
 class BeaconGattServer(
     context: Context,
     private val events: Events,

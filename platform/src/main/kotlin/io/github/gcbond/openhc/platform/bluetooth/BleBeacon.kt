@@ -25,6 +25,7 @@ import java.util.UUID
  * 权限：安卓 12 起要「附近的设备」里的广播权限（BLUETOOTH_ADVERTISE），更早是清单里的普通蓝牙权限；没有时报 onFailed。
  */
 @android.annotation.TargetApi(android.os.Build.VERSION_CODES.LOLLIPOP)
+@SuppressLint("MissingPermission", "NewApi")
 class BleBeacon(
     private val adapter: BluetoothAdapter,
     private val serviceDataUuid: UUID,

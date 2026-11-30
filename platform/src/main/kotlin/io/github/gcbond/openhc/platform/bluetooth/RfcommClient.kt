@@ -24,6 +24,7 @@ import java.util.concurrent.LinkedBlockingQueue
  *
  * 安卓 12 起连接要「附近的设备」权限（BLUETOOTH_CONNECT），没有时报 onConnectFailed。
  */
+@SuppressLint("MissingPermission", "NewApi")
 class RfcommClient(
     private val adapter: BluetoothAdapter,
     private val remoteAddress: String,

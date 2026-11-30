@@ -1,5 +1,7 @@
 package io.github.gcbond.openhc.platform.bluetooth
 
+import android.annotation.SuppressLint
+
 import android.bluetooth.BluetoothServerSocket
 import android.os.Build
 import java.lang.reflect.Field
@@ -12,6 +14,7 @@ import java.lang.reflect.Field
  * 「服务端 socket 的 `mSocket` 字段 → 内部 socket 的 `mPort` 字段」。这两个字段在系统的非公开接口名单里不限 targetSdk，
  * 安卓 10 车机上以 targetSdk 36 实测读得到；以后的系统要是拦了，反射失败，再退回公开接口（多半还是 -1）。
  */
+@SuppressLint("MissingPermission", "NewApi")
 object RfcommChannel {
     const val MIN = 1
     const val MAX = 30
