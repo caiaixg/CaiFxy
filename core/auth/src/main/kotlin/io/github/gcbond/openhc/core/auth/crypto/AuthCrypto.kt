@@ -1,18 +1,22 @@
 package io.github.gcbond.openhc.core.auth.crypto
 
+import org.bouncycastle.crypto.InvalidCipherTextException
+import org.bouncycastle.crypto.engines.AESEngine
+import org.bouncycastle.crypto.modes.GCMBlockCipher
+import org.bouncycastle.crypto.params.AEADParameters
+import org.bouncycastle.crypto.params.KeyParameter
 import org.bouncycastle.math.ec.rfc7748.X25519
 import org.bouncycastle.math.ec.rfc8032.Ed25519
 import java.math.BigInteger
-import java.security.GeneralSecurityException
 import java.security.MessageDigest
-import javax.crypto.Cipher
 import javax.crypto.Mac
-import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /*
- * 认证用到的密码原语。散列、HMAC、AES-GCM 和模幂走 JDK（安卓 6.0 都有）；
- * X25519、Ed25519 走 BouncyCastle 的轻量级 API（老安卓的 JDK 没有这两种曲线，也不注册 JCA Provider）。
+ * 认证用到的密码原语。散列、HMAC 走 JDK，模幂走 BigInteger（安卓 4.4 都有）；
+ * AES-GCM、X25519、Ed25519 走 BouncyCastle 的轻量级 API（纯 Java，不注册 JCA Provider）。
+ * 注意：AES-GCM 不能用 javax.crypto.Cipher —— GCMParameterSpec 与 AES/GCM 模式是 API 21 才引入的，
+ * 在安卓 4.4（API 19）上会抛 NoClassDefFoundError，且 core library desugaring 不覆盖 javax.crypto。
  */
 
 internal object Sha256 {
@@ -55,15 +59,19 @@ internal object Hkdf {
     }
 }
 
-/** AES-GCM，标签 16 字节，输出 = 密文 || 标签。 */
+/** AES-GCM，标签 16 字节，输出 = 密文 || 标签。用 BouncyCastle 轻量级 API，兼容安卓 4.4。 */
 internal object AesGcm {
     const val TAG_LENGTH = 16
 
+    private fun cipher(): GCMBlockCipher = GCMBlockCipher(AESEngine.newInstance())
+
     fun encrypt(key: ByteArray, nonce: ByteArray, aad: ByteArray, plain: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_LENGTH * 8, nonce))
-        if (aad.isNotEmpty()) cipher.updateAAD(aad)
-        return cipher.doFinal(plain)
+        val c = cipher()
+        c.init(true, AEADParameters(KeyParameter(key), TAG_LENGTH * 8, nonce, aad))
+        val output = ByteArray(c.getOutputSize(plain.size))
+        var len = c.processBytes(plain, 0, plain.size, output, 0)
+        len += c.doFinal(output, len)
+        return output.copyOf(len)
     }
 
     /** 解密并校验标签；标签不对或参数非法返回 null。 */
@@ -71,11 +79,15 @@ internal object AesGcm {
         if (key.size != 16 && key.size != 24 && key.size != 32) return null
         if (nonce.isEmpty() || cipherAndTag.size < TAG_LENGTH) return null
         return try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_LENGTH * 8, nonce))
-            if (aad.isNotEmpty()) cipher.updateAAD(aad)
-            cipher.doFinal(cipherAndTag)
-        } catch (e: GeneralSecurityException) {
+            val c = cipher()
+            c.init(false, AEADParameters(KeyParameter(key), TAG_LENGTH * 8, nonce, aad))
+            val output = ByteArray(c.getOutputSize(cipherAndTag.size))
+            var len = c.processBytes(cipherAndTag, 0, cipherAndTag.size, output, 0)
+            len += c.doFinal(output, len)
+            output.copyOf(len)
+        } catch (e: InvalidCipherTextException) {
+            null
+        } catch (e: IllegalArgumentException) {
             null
         }
     }
