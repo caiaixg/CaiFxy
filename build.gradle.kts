@@ -28,14 +28,16 @@ subprojects {
         dependencies { "testImplementation"(catalog.kotlin.test) }
     }
 
-    // 协议核心要跑在安卓 6.0（API 23）的车机上：用安卓 API 23 签名检查主代码，
-    // 防止误用老安卓上没有的 JDK 接口（例如 java.util.Base64、java.time、HexFormat）。
+    // 协议核心要跑在安卓 4.1（minSdk 16）的车机上：用安卓 API 16 签名检查主代码，
+    // 防止误用老安卓上没有的 JDK 接口（例如 GCMParameterSpec、java.util.Base64、java.time、HexFormat）。
+    // 原来用 API 23 签名，API 21 才引入的 javax.crypto.spec.GCMParameterSpec 漏检，
+    // 在安卓 4.4 真机上抛 NoClassDefFoundError；降到 16 后 CI 阶段即可拦住同类问题。
     plugins.withId("ru.vyarus.animalsniffer") {
         extensions.configure<AnimalSnifferExtension> {
             sourceSets = listOf(the<SourceSetContainer>()["main"])
         }
         dependencies {
-            "signature"(variantOf(catalog.android.api23.signature) { artifactType("signature") })
+            "signature"(variantOf(catalog.android.api16.signature) { artifactType("signature") })
         }
     }
 
