@@ -40,10 +40,25 @@ object LegacyHotspot {
     /** 这个系统版本走旧接口时还要不要用户去系统设置里授权 `WRITE_SETTINGS`（安卓 6.0 起要）。 */
     fun needsWriteSettings(sdkInt: Int): Boolean = sdkInt in Build.VERSION_CODES.M until Build.VERSION_CODES.O
 
-    /** 旧接口能不能用（反射找得到 `setWifiApEnabled`）。找不到时无线连接只能用新接口。 */
+    /**
+     * 旧接口能不能用（反射找得到 `setWifiApEnabled`）。两条路任一在就可用：
+     * WifiManager 上的方法，或 IWifiManager binder 上的方法。
+     */
     fun available(): Boolean = try {
-        setApMethod() != null
+        setApMethod() != null || serviceApMethodPresent()
     } catch (e: RuntimeException) {
+        false
+    }
+
+    /** binder 接口上有没有 setWifiApEnabled（查 IWifiManager 接口，不依赖实例、不真的调用）。 */
+    private fun serviceApMethodPresent(): Boolean = try {
+        val iWifiManager = Class.forName("android.net.wifi.IWifiManager")
+        iWifiManager.methods.any {
+            it.name == "setWifiApEnabled" && it.parameterTypes.size == 2 && it.parameterTypes[1] == java.lang.Boolean.TYPE
+        }
+    } catch (e: ClassNotFoundException) {
+        false
+    } catch (e: Exception) {
         false
     }
 
@@ -87,23 +102,78 @@ object LegacyHotspot {
     /**
      * 开或关热点。[config] 为 null 表示关掉。返回系统有没有收下这次调用（`false` = 系统说没成功）。
      *
+     * 依次尝试两条路，任一成功即返回：
+     * 1. [WifiManager] 上的公开隐藏方法 `setWifiApEnabled`（绝大多数 4.x ROM 都有）；
+     * 2. 直接调 `WifiManager.mService`（IWifiManager binder）的同名方法——有的定制 ROM 把 WifiManager 的
+     *    公开方法裁了或改了签名，但底层 binder 接口还在，这条路能救回来。
+     *
+     * 两条都试过仍失败时抛出带完整诊断的异常，调用方把 message 写进日志就能看出卡在哪一步。
+     *
      * @throws SecurityException 没有 `CHANGE_WIFI_STATE`，或安卓 6.0 起没有 `WRITE_SETTINGS`。
-     * @throws UnsupportedOperationException 这个系统没有旧接口（安卓 8.0 起）。
+     * @throws UnsupportedOperationException 这个系统两条路都没有（安卓 8.0 起用本地热点）。
      */
     @SuppressLint("MissingPermission")
     fun enable(manager: WifiManager, config: WifiConfiguration?, enabled: Boolean): Boolean {
-        val method = setApMethod() ?: throw UnsupportedOperationException("这个系统没有 setWifiApEnabled（安卓 8.0 起用本地热点）")
-        return try {
-            method.invoke(manager, config, enabled) as? Boolean ?: false
-        } catch (e: java.lang.reflect.InvocationTargetException) {
-            when (val cause = e.cause) {
-                is SecurityException -> throw cause
-                is RuntimeException -> throw cause
-                else -> throw IllegalStateException("开热点失败：${cause?.javaClass?.simpleName}：${cause?.message}", cause)
+        val failures = ArrayList<String>()
+
+        // 路 1：WifiManager 公开隐藏方法。
+        setApMethod()?.let { method ->
+            try {
+                val result = method.invoke(manager, config, enabled) as? Boolean ?: false
+                if (result) return true
+                failures += "WifiManager.setWifiApEnabled 返回 false"
+            } catch (e: java.lang.reflect.InvocationTargetException) {
+                val cause = e.cause ?: e
+                if (cause is SecurityException) throw cause
+                failures += "WifiManager.setWifiApEnabled 抛 ${cause.javaClass.simpleName}: ${cause.message}"
+            } catch (e: IllegalAccessException) {
+                failures += "WifiManager.setWifiApEnabled 读不到：${e.message}"
+            } catch (e: RuntimeException) {
+                failures += "WifiManager.setWifiApEnabled 出错：${e.javaClass.simpleName}: ${e.message}"
             }
-        } catch (e: IllegalAccessException) {
-            throw UnsupportedOperationException("读不到旧的热点接口：${e.message}", e)
+        } ?: run {
+            failures += "WifiManager 上没有 setWifiApEnabled 方法"
         }
+
+        // 路 2：直接调 IWifiManager binder（mService 字段，从 4.2 到 13 都没改过名字）。
+        try {
+            val result = enableViaService(manager, config, enabled)
+            if (result == true) return true
+            failures += if (result == null) "IWifiManager binder 上没有 setWifiApEnabled" else "IWifiManager.setWifiApEnabled 返回 false"
+        } catch (e: SecurityException) {
+            throw e
+        } catch (e: RuntimeException) {
+            failures += "IWifiManager.setWifiApEnabled 出错：${e.javaClass.simpleName}: ${e.message}"
+        }
+
+        throw UnsupportedOperationException("开热点两条路都失败：${failures.joinToString("；")}")
+    }
+
+    /**
+     * 备用路径：反射 `WifiManager.mService` 拿到 IWifiManager binder，直接调它的 `setWifiApEnabled`。
+     * 返回 null 表示这条路上某个环节找不到（binder 字段/方法不存在），由调用方记进诊断。
+     */
+    private fun enableViaService(manager: WifiManager, config: WifiConfiguration?, enabled: Boolean): Boolean? = try {
+        val field = WifiManager::class.java.getDeclaredField("mService").apply { isAccessible = true }
+        val service = field.get(manager) ?: return null
+        val method = try {
+            service.javaClass.getMethod("setWifiApEnabled", WifiConfiguration::class.java, java.lang.Boolean.TYPE)
+        } catch (e: NoSuchMethodException) {
+            // 方法可能声明在父类/接口上（Stub.Proxy），沿继承链找。
+            service.javaClass.methods.firstOrNull {
+                it.name == "setWifiApEnabled" && it.parameterTypes.size == 2 &&
+                    it.parameterTypes[1] == java.lang.Boolean.TYPE
+            } ?: return null
+        }
+        method.invoke(service, config, enabled) as? Boolean
+    } catch (e: NoSuchFieldException) {
+        null
+    } catch (e: IllegalAccessException) {
+        null
+    } catch (e: java.lang.reflect.InvocationTargetException) {
+        val cause = e.cause ?: e
+        if (cause is SecurityException) throw cause
+        throw IllegalStateException(cause.message ?: cause.javaClass.simpleName, cause)
     }
 
     /** 热点现在的状态（[WifiManager.WIFI_AP_STATE_ENABLED] 等）；读不到返回 -1。 */
