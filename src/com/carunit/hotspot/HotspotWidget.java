@@ -55,8 +55,8 @@ public class HotspotWidget extends AppWidgetProvider {
         }
         boolean enabled = HotspotController.get(context).getState() == HotspotController.STATE_ENABLED;
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget);
-        views.setTextViewText(R.id.widgetText,
-                enabled ? R.string.widget_on : R.string.widget_off);
+        views.setTextViewText(R.id.widgetText, context.getString(
+                enabled ? R.string.widget_on : R.string.widget_off));
         Intent click = new Intent(context, HotspotWidget.class);
         click.setAction(ACTION_TOGGLE);
         PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, click,

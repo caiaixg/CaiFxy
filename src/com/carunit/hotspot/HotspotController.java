@@ -183,7 +183,8 @@ public final class HotspotController {
             config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE);
             config.preSharedKey = null;
         } else {
-            config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA2_PSK);
+            // API 19 SDK 未公开 WPA2_PSK；WPA_PSK 在 4.4 hostapd 上即 WPA/WPA2-PSK
+            config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK);
             config.preSharedKey = password;
             config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.CCMP);
             config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.CCMP);
