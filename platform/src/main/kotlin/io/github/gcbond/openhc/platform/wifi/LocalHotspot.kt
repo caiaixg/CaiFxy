@@ -122,6 +122,9 @@ class LocalHotspotOwner private constructor(context: Context) {
     private var legacyDeadline = 0L
     private val legacyPollTask = Runnable { legacyPoll() }
 
+    /** 等 station WiFi 关掉的最后时刻（单射频车机开热点前要先关它）。 */
+    private var legacyStationOffDeadline = 0L
+
     /** 先开好留着时给的日志：没有连接用着热点时，申请和系统回话写到这里。 */
     private var standbyLog: ((String) -> Unit)? = null
     private val wake = Runnable { drive { machine.onTick(now()) } }
@@ -429,6 +432,45 @@ class LocalHotspotOwner private constructor(context: Context) {
             return rejected("拼不出热点配置：${e.javaClass.simpleName}")
         }
         legacyConfig = config
+        // 安卓 4.x 的很多车机是单射频：WiFi 开着（station 模式）时开热点会直接 WIFI_AP_STATE_FAILED。
+        // 公开资料和系统接口的注释都要求「开 AP 前先关 station」。stationNote 已经记下 WiFi 原本是开着的，
+        // 连接结束后 WifiRestorer 会把它开回来，所以这里关掉是安全的。
+        if (stationOn) {
+            note("车机 WiFi 开着（station 模式），先关掉再开热点（安卓 4.x 单射频限制；连接结束后会恢复）")
+            try {
+                @Suppress("DEPRECATION")
+                val ok = manager.setWifiEnabled(false)
+                note("关 station WiFi：${if (ok) "系统收下" else "系统没收下"}")
+            } catch (e: SecurityException) {
+                note("关 station WiFi 被拒（${e.message}），继续尝试开热点")
+            } catch (e: RuntimeException) {
+                note("关 station WiFi 出错（${e.javaClass.simpleName}），继续尝试开热点")
+            }
+            // 等 WiFi 真正关掉再开热点：setWifiEnabled 是异步的，立刻开还是会失败。
+            legacyStationOffDeadline = now() + STATION_OFF_WAIT_MS
+            legacyWaitStationOff(manager)
+            return
+        }
+        doEnableLegacy(manager)
+    }
+
+    /** 等 station WiFi 关掉（轮询 isWifiEnabled），关掉后再真正开热点。 */
+    private fun legacyWaitStationOff(manager: WifiManager) {
+        if (stationEnabled()) {
+            if (now() < legacyStationOffDeadline) {
+                handler.postDelayed({ legacyWaitStationOff(manager) }, LEGACY_POLL_MS)
+                return
+            }
+            note("等 station WiFi 关闭超时（${STATION_OFF_WAIT_MS / 1000} 秒），仍尝试开热点")
+        } else {
+            note("station WiFi 已关闭，现在开热点")
+        }
+        doEnableLegacy(manager)
+    }
+
+    /** 真正调用旧接口开热点（station 已处理完）。 */
+    private fun doEnableLegacy(manager: WifiManager) {
+        val config = legacyConfig ?: return rejected("热点配置丢了")
         val accepted = try {
             LegacyHotspot.enable(manager, config, true)
         } catch (e: SecurityException) {
@@ -444,7 +486,7 @@ class LocalHotspotOwner private constructor(context: Context) {
         } catch (e: RuntimeException) {
             return rejected("开热点出错：${e.javaClass.simpleName}：${e.message}")
         }
-        if (!accepted) return rejected("系统没有收下开热点的请求")
+        if (!accepted) return rejected("系统没有收下开热点的请求：" + LegacyHotspot.diagnose(manager))
         note("系统收下了申请，等热点开起来（旧接口没有回调，轮询状态）")
         legacyDeadline = now() + LEGACY_START_WAIT_MS
         legacyPoll()
@@ -466,7 +508,7 @@ class LocalHotspotOwner private constructor(context: Context) {
                 drive { machine.onStarted(now()) }
                 return
             }
-            WIFI_AP_STATE_FAILED -> return rejected("系统开热点失败（WIFI_AP_STATE_FAILED）")
+            WIFI_AP_STATE_FAILED -> return rejected("系统开热点失败（WIFI_AP_STATE_FAILED）：${LegacyHotspot.diagnose(manager)}")
         }
         if (now() >= legacyDeadline) return rejected("申请开热点后 ${LEGACY_START_WAIT_MS / 1000} 秒热点还没起来")
         handler.postDelayed(legacyPollTask, LEGACY_POLL_MS)
@@ -704,6 +746,9 @@ class LocalHotspotOwner private constructor(context: Context) {
         /** 旧接口（安卓 8.0 以下）开热点：多久查一次状态、最多等多久。 */
         private const val LEGACY_POLL_MS = 250L
         private const val LEGACY_START_WAIT_MS = 10_000L
+
+        /** 单射频车机开热点前先关 station WiFi，最多等多久它关掉。 */
+        private const val STATION_OFF_WAIT_MS = 5_000L
 
         /** 旧接口的 `getWifiApState()` 取值（WifiManager 里是 @hide 常量，这里写字面值）。 */
         private const val WIFI_AP_STATE_ENABLED = 13
