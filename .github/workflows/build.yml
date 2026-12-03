@@ -1,0 +1,38 @@
+name: Build Car Hotspot APK
+
+on:
+  push:
+    branches: [ car-hotspot-switch ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Build APK
+        run: bash build.sh
+
+      - name: Commit build artifacts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f dist/CarHotspotSwitch_v1.0.apk dist/badging.txt dist/apk_part_*
+          if git diff --cached --quiet; then
+            echo "No artifact changes"
+          else
+            git commit -m "build: APK artifact [skip ci]"
+            git push
+          fi
