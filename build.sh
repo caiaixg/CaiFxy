@@ -10,8 +10,7 @@ OUT="$ROOT/dist"
 rm -rf "$TMP"
 mkdir -p "$TMP" "$OUT" "$SDK/platforms" "$SDK/build-tools"
 
-echo "== [1/8] generate launcher icon =="
-python3 "$ROOT/tools/make_icon.py" "$ROOT"
+echo "== [1/8] use system launcher icon =="
 
 echo "== [2/8] prepare Android API 19 platform =="
 if [ -z "$(find "$SDK/platforms" -name android.jar -type f -print -quit)" ]; then
