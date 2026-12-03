@@ -11,7 +11,7 @@ import java.lang.reflect.Method;
 
 /**
  * Android 4.x 便携式热点控制。
- * 参考 AOSP 4.4 WifiApConfigStore 与社区成熟实现（setWifiApEnabled 反射）。
+ * 参考 AOSP 4.4 WifiManager / WifiApConfigStore / NetworkManagementService。
  */
 public final class HotspotController {
 
@@ -20,6 +20,9 @@ public final class HotspotController {
     public static final int STATE_ENABLING = 2;
     public static final int STATE_ENABLED = 3;
     public static final int STATE_FAILED = 4;
+
+    /** WifiConfiguration.KeyMgmt.WPA2_PSK 在 API19 SDK 中为 @hide，运行时值为 4 */
+    private static final int KEY_MGMT_WPA2_PSK = 4;
 
     public static final String PREF_NAME = "hotspot_settings";
     public static final String KEY_SSID = "ssid";
@@ -97,13 +100,9 @@ public final class HotspotController {
     /** 返回与 WifiManager.WIFI_STATE_* 一致的 0..4 状态值 */
     public int getState() {
         mLastError = "";
-        if (mGetWifiApState != null) {
-            try {
-                Integer raw = (Integer) mGetWifiApState.invoke(mWifiManager);
-                return normalize(raw == null ? -1 : raw.intValue());
-            } catch (Throwable t) {
-                mLastError = explain(t);
-            }
+        int state = rawApState();
+        if (state != -1) {
+            return state;
         }
         if (mIsWifiApEnabled != null) {
             try {
@@ -116,8 +115,25 @@ public final class HotspotController {
         return STATE_FAILED;
     }
 
+    /** 读取 AP 状态但不修改 mLastError，用于内部等待 */
+    private int rawApState() {
+        if (mGetWifiApState == null || mWifiManager == null) {
+            return -1;
+        }
+        try {
+            Integer raw = (Integer) mGetWifiApState.invoke(mWifiManager);
+            return normalize(raw == null ? -1 : raw.intValue());
+        } catch (InvocationTargetException e) {
+            mLastError = explain(e);
+            return -1;
+        } catch (Throwable t) {
+            mLastError = explain(t);
+            return -1;
+        }
+    }
+
     private static int normalize(int state) {
-        // Android 4.x 隐藏常量：10/11/12/13/14 -> 0/1/2/3/4
+        // Android 4.x: 10/11/12/13/14 -> 0/1/2/3/4
         if (state >= 10 && state <= 20) {
             state -= 10;
         }
@@ -142,8 +158,7 @@ public final class HotspotController {
     }
 
     /**
-     * 按车机使用习惯执行开/关：开启前必要时关闭 Wi-Fi STA，关闭后按需恢复。
-     * 该方法包含短暂等待，请在后台线程调用。
+     * 按车机习惯执行开/关。请在后台线程调用。
      */
     public boolean apply(Context context, boolean enable) {
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -152,13 +167,14 @@ public final class HotspotController {
                     && mWifiManager != null && mWifiManager.isWifiEnabled()) {
                 prefs.edit().putBoolean(KEY_WIFI_WAS_ON, true).commit();
                 mWifiManager.setWifiEnabled(false);
-                sleep(800);
+                // AOSP 4.4: supplicant 仍在运行时启动 SoftAp 会直接 FAILED
+                waitForWifiDisabled();
             }
             return setEnabled(true, buildConfigFromPrefs(prefs));
         }
 
         boolean ok = setEnabled(false, null);
-        sleep(300);
+        waitForApDisabled();
         if (prefs.getBoolean(KEY_RESTORE_WIFI, true)
                 && prefs.getBoolean(KEY_WIFI_WAS_ON, false)
                 && mWifiManager != null) {
@@ -168,13 +184,41 @@ public final class HotspotController {
         return ok;
     }
 
-    /** AOSP 4.4 的 softap.conf 直接保存原始 SSID / 密码，无需加引号 */
+    private void waitForWifiDisabled() {
+        if (mWifiManager == null) {
+            return;
+        }
+        for (int i = 0; i < 30; i++) {
+            if (mWifiManager.getWifiState() == WifiManager.WIFI_STATE_DISABLED) {
+                return;
+            }
+            sleep(150);
+        }
+    }
+
+    private void waitForApDisabled() {
+        for (int i = 0; i < 30; i++) {
+            int state = rawApState();
+            if (state == STATE_DISABLED || state == STATE_FAILED) {
+                return;
+            }
+            sleep(150);
+        }
+    }
+
+    /**
+     * AOSP 4.4 的 softap.conf 直接保存原始 SSID / 密码，无需加引号。
+     * NetworkManagementService 根据 getAuthType() 映射为 wpa2-psk / open。
+     */
     public static WifiConfiguration buildConfigFromPrefs(SharedPreferences prefs) {
         WifiConfiguration config = new WifiConfiguration();
         String ssid = prefs.getString(KEY_SSID, DEFAULT_SSID);
         String password = prefs.getString(KEY_PASSWORD, DEFAULT_PASSWORD);
         if (ssid == null || ssid.length() == 0) {
             ssid = DEFAULT_SSID;
+        }
+        if (ssid.length() > 32) {
+            ssid = ssid.substring(0, 32);
         }
         config.SSID = ssid;
         config.hiddenSSID = false;
@@ -183,8 +227,11 @@ public final class HotspotController {
             config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE);
             config.preSharedKey = null;
         } else {
-            // API 19 SDK 未公开 WPA2_PSK；WPA_PSK 在 4.4 hostapd 上即 WPA/WPA2-PSK
-            config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK);
+            if (password.length() > 63) {
+                password = password.substring(0, 63);
+            }
+            // 只设置 bit 4；getAuthType() 返回 WPA2_PSK -> netd 使用 wpa2-psk
+            config.allowedKeyManagement.set(KEY_MGMT_WPA2_PSK);
             config.preSharedKey = password;
             config.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.CCMP);
             config.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.CCMP);
