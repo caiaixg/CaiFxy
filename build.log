@@ -47,13 +47,26 @@
 == [5/8] compile Java (source/target 1.7) ==
 + find /home/runner/work/CaiFxy/CaiFxy/src /home/runner/work/CaiFxy/CaiFxy/.buildtmp/gen -name '*.java' -print
 + javac -source 1.7 -target 1.7 -encoding UTF-8 -bootclasspath /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19/android.jar -classpath /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19/android.jar -d /home/runner/work/CaiFxy/CaiFxy/.buildtmp/classes @/home/runner/work/CaiFxy/CaiFxy/.buildtmp/sources.txt
-/home/runner/work/CaiFxy/CaiFxy/src/com/carunit/hotspot/HotspotWidget.java:24: error: local variable context is accessed from within inner class; needs to be declared final
-                        HotspotController controller = HotspotController.get(context);
-                                                                             ^
-/home/runner/work/CaiFxy/CaiFxy/src/com/carunit/hotspot/HotspotWidget.java:26: error: local variable context is accessed from within inner class; needs to be declared final
-                        controller.apply(context, enable);
-                                         ^
-/home/runner/work/CaiFxy/CaiFxy/src/com/carunit/hotspot/HotspotWidget.java:27: error: local variable context is accessed from within inner class; needs to be declared final
-                        updateAll(context);
-                                  ^
-3 errors
++ echo '== [6/8] dex + package =='
+== [6/8] dex + package ==
++ /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/dx --dex --output=/home/runner/work/CaiFxy/CaiFxy/.buildtmp/classes.dex /home/runner/work/CaiFxy/CaiFxy/.buildtmp/classes
++ /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/aapt package -f -M /home/runner/work/CaiFxy/CaiFxy/AndroidManifest.xml -S /home/runner/work/CaiFxy/CaiFxy/res -I /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19/android.jar -F /home/runner/work/CaiFxy/CaiFxy/.buildtmp/unsigned.apk
++ cd /home/runner/work/CaiFxy/CaiFxy/.buildtmp
++ /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/aapt add unsigned.apk classes.dex
+ 'classes.dex'...
++ /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/zipalign -f 4 /home/runner/work/CaiFxy/CaiFxy/.buildtmp/unsigned.apk /home/runner/work/CaiFxy/CaiFxy/.buildtmp/aligned.apk
++ echo '== [7/8] sign with v1 (jarsigner, Android 4.4 compatible) =='
+== [7/8] sign with v1 (jarsigner, Android 4.4 compatible) ==
++ keytool -genkeypair -alias carkey -keyalg RSA -keysize 2048 -validity 10000 -keystore /home/runner/work/CaiFxy/CaiFxy/.buildtmp/car.keystore -storepass car1234 -keypass car1234 -dname 'CN=CarHotspot, OU=Personal, O=Personal, L=CN, ST=CN, C=CN' -noprompt
++ jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 -keystore /home/runner/work/CaiFxy/CaiFxy/.buildtmp/car.keystore -storepass car1234 -keypass car1234 -signedjar /home/runner/work/CaiFxy/CaiFxy/dist/CarHotspotSwitch_v1.0.apk /home/runner/work/CaiFxy/CaiFxy/.buildtmp/aligned.apk carkey
++ echo '== [8/8] verify and emit artifacts =='
+== [8/8] verify and emit artifacts ==
++ jarsigner -verify /home/runner/work/CaiFxy/CaiFxy/dist/CarHotspotSwitch_v1.0.apk
+
+The jar will be treated as unsigned, because it is signed with a weak algorithm that is now disabled.
+
+Re-run jarsigner with the -verbose option for more details.
++ /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/aapt dump badging /home/runner/work/CaiFxy/CaiFxy/dist/CarHotspotSwitch_v1.0.apk
+W/ResourceType( 2568): No known package when getting value for resource number 0x01080042
+W/ResourceType( 2568): No known package when getting value for resource number 0x01080042
+ERROR getting 'android:icon' attribute: attribute is not a string value

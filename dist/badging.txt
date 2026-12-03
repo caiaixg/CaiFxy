@@ -1,0 +1,8 @@
+package: name='com.carunit.hotspot' versionCode='1' versionName='1.0'
+sdkVersion:'16'
+targetSdkVersion:'19'
+uses-permission:'android.permission.CHANGE_WIFI_STATE'
+uses-permission:'android.permission.ACCESS_WIFI_STATE'
+uses-permission:'android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission:'android.permission.WRITE_SETTINGS'
+application-label:'车机热点开关'
