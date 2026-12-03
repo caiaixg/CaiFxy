@@ -93,11 +93,11 @@ supports-any-density: 'true'
 locales: '--_--'
 densities: '160'
 + base64 -w 0 /home/runner/work/CaiFxy/CaiFxy/dist/CarHotspotSwitch_v1.0.apk
-+ rm -f '/home/runner/work/CaiFxy/CaiFxy/dist/apk_part_*'
++ rm -f /home/runner/work/CaiFxy/CaiFxy/dist/apk_part_00
 + split -b 60000 -d -a 2 /home/runner/work/CaiFxy/CaiFxy/dist/apk.b64 /home/runner/work/CaiFxy/CaiFxy/dist/apk_part_
 + ls -lh /home/runner/work/CaiFxy/CaiFxy/dist
-total 84K
--rw-r--r-- 1 runner runner  21K Dec  3 09:08 CarHotspotSwitch_v1.0.apk
--rw-r--r-- 1 runner runner  28K Dec  3 09:08 apk.b64
--rw-r--r-- 1 runner runner  28K Dec  3 09:08 apk_part_00
--rw-r--r-- 1 runner runner 1.2K Dec  3 09:08 badging.txt
+total 92K
+-rw-r--r-- 1 runner runner  22K Dec  3 09:17 CarHotspotSwitch_v1.0.apk
+-rw-r--r-- 1 runner runner  29K Dec  3 09:17 apk.b64
+-rw-r--r-- 1 runner runner  29K Dec  3 09:17 apk_part_00
+-rw-r--r-- 1 runner runner 1.2K Dec  3 09:17 badging.txt
