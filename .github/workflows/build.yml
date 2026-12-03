@@ -35,7 +35,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f build.log dist/CarHotspotSwitch_v1.0.apk dist/badging.txt dist/apk_part_* || true
+          git add -f build.log || true
+          git add -f dist/ 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No artifact changes"
           else
