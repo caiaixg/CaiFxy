@@ -24,10 +24,8 @@ jobs:
 
       - name: Provide 32-bit zlib for legacy aapt
         run: |
-          curl -fsSL -o /tmp/lib32z1.deb https://security.ubuntu.com/ubuntu/pool/main/z/zlib/lib32z1_1.3.dfsg-3.1ubuntu2.3_amd64.deb
-          dpkg-deb -x /tmp/lib32z1.deb /tmp/lib32z1
-          sudo mkdir -p /usr/lib32
-          sudo cp -a /tmp/lib32z1/usr/lib32/. /usr/lib32/
+          curl -fsSL -o lib32z1.deb https://security.ubuntu.com/ubuntu/pool/main/z/zlib/lib32z1_1.3.dfsg-3.1ubuntu2.3_amd64.deb
+          sudo dpkg -i lib32z1.deb > zlib.log 2>&1 || { cat zlib.log; exit 1; }
 
       - name: Build APK
         id: build
@@ -39,6 +37,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -f build.log || true
+          git add -f zlib.log || true
           git add -f dist/ 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No artifact changes"
