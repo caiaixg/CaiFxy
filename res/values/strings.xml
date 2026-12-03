@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">车机热点开关</string>
+    <string name="title">便携式热点</string>
+    <string name="subtitle">掌讯 SD8227 / Android 4.4.2 适配</string>
+    <string name="status_unknown">正在检测热点状态…</string>
+    <string name="status_on">热点已开启</string>
+    <string name="status_off">热点已关闭</string>
+    <string name="status_busy">热点状态切换中…</string>
+    <string name="status_failed">无法读取热点状态</string>
+    <string name="btn_turn_on">开启热点</string>
+    <string name="btn_turn_off">关闭热点</string>
+    <string name="btn_config">设置热点名称和密码</string>
+    <string name="opt_disable_wifi">开启热点时自动关闭 Wi-Fi（多数车机需要）</string>
+    <string name="opt_restore_wifi">关闭热点后恢复原来的 Wi-Fi 连接</string>
+    <string name="opt_boot">开机自动开启热点</string>
+    <string name="tip">提示：Android 4.4 的 Wi-Fi 与热点通常共用同一块网卡，无法同时工作。若开启失败，可尝试将本应用安装为系统应用。</string>
+    <string name="dialog_title">热点配置</string>
+    <string name="label_ssid">热点名称（SSID）</string>
+    <string name="label_password">密码（至少 8 位，留空则开放网络）</string>
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="widget_label">热点开关</string>
+    <string name="widget_on">热点 开</string>
+    <string name="widget_off">热点 关</string>
+    <string name="open_network">开放网络（无密码）</string>
+    <string name="error_unsupported">当前系统未开放便携热点接口</string>
+    <string name="error_denied">系统拒绝了热点操作，可能需要系统应用权限</string>
+    <string name="error_failed">热点操作失败，请检查车机系统设置</string>
+    <string name="saved">配置已保存</string>
+</resources>
