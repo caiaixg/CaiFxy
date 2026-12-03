@@ -196,6 +196,26 @@ object LegacyHotspot {
         null
     }
 
+    /**
+     * 开热点失败时的一句诊断：把当时系统热点状态、WiFi 开关、系统里存的热点配置摊开，
+     * 便于区分「station 没关」「系统配置缺失」「接口被拒」等情形。只做只读调用，不改任何状态。
+     */
+    fun diagnose(manager: WifiManager): String {
+        val parts = ArrayList<String>()
+        parts += "AP 状态 ${state(manager)}（13=已开 12=开启中 11=关闭中 10=关 14=失败）"
+        parts += "WiFi ${if (manager.isWifiEnabled) "开" else "关"}"
+        val current = currentConfiguration(manager)
+        parts += if (current == null) {
+            "系统热点配置读不到"
+        } else {
+            "系统热点配置 SSID=${current.SSID?.takeIf { it.isNotBlank() } ?: "空"}，" +
+                "口令${if (current.preSharedKey.isNullOrEmpty()) "空" else "有"}"
+        }
+        parts += "接口 ${if (setApMethod() != null) "WifiManager 有" else "WifiManager 无"}，" +
+            "${if (serviceApMethodPresent()) "binder 有" else "binder 无"}"
+        return parts.joinToString("；")
+    }
+
     /** 反射拿 `setWifiApEnabled(WifiConfiguration, boolean)`；拿不到返回 null。 */
     private fun setApMethod(): Method? = try {
         WifiManager::class.java.getMethod("setWifiApEnabled", WifiConfiguration::class.java, Boolean::class.javaPrimitiveType)
