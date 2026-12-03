@@ -22,8 +22,12 @@ jobs:
           distribution: temurin
           java-version: '8'
 
-      - name: Install 32-bit zlib for aapt
-        run: sudo apt-get install -y lib32z1
+      - name: Provide 32-bit zlib for legacy aapt
+        run: |
+          curl -fsSL -o /tmp/lib32z1.deb https://security.ubuntu.com/ubuntu/pool/main/z/zlib/lib32z1_1.3.dfsg-3.1ubuntu2.3_amd64.deb
+          dpkg-deb -x /tmp/lib32z1.deb /tmp/lib32z1
+          sudo mkdir -p /usr/lib32
+          sudo cp -a /tmp/lib32z1/usr/lib32/. /usr/lib32/
 
       - name: Build APK
         id: build
