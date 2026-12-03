@@ -6,3 +6,17 @@ uses-permission:'android.permission.ACCESS_WIFI_STATE'
 uses-permission:'android.permission.RECEIVE_BOOT_COMPLETED'
 uses-permission:'android.permission.WRITE_SETTINGS'
 application-label:'车机热点开关'
+application-icon-160:'res/drawable/ic_launcher.png'
+application: label='车机热点开关' icon='res/drawable/ic_launcher.png'
+launchable-activity: name='com.carunit.hotspot.MainActivity'  label='车机热点开关' icon=''
+uses-feature:'android.hardware.wifi'
+uses-implied-feature:'android.hardware.wifi','requested android.permission.ACCESS_WIFI_STATE, android.permission.CHANGE_WIFI_STATE, or android.permission.CHANGE_WIFI_MULTICAST_STATE permission'
+uses-feature:'android.hardware.touchscreen'
+uses-implied-feature:'android.hardware.touchscreen','assumed you require a touch screen unless explicitly made optional'
+main
+app-widget
+other-receivers
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '160'
