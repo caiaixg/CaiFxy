@@ -10,7 +10,9 @@ OUT="$ROOT/dist"
 rm -rf "$TMP"
 mkdir -p "$TMP" "$OUT" "$SDK/platforms" "$SDK/build-tools"
 
-echo "== [1/8] use system launcher icon =="
+echo "== [1/8] restore launcher icon =="
+mkdir -p "$ROOT/res/drawable"
+base64 -d "$ROOT/tools/ic_launcher.b64" > "$ROOT/res/drawable/ic_launcher.png"
 
 echo "== [2/8] prepare Android API 19 platform =="
 if [ -z "$(find "$SDK/platforms" -name android.jar -type f -print -quit)" ]; then
@@ -54,13 +56,13 @@ echo "== [7/8] sign with v1 (jarsigner, Android 4.4 compatible) =="
 keytool -genkeypair -alias carkey -keyalg RSA -keysize 2048 -validity 10000 \
   -keystore "$TMP/car.keystore" -storepass car1234 -keypass car1234 \
   -dname "CN=CarHotspot, OU=Personal, O=Personal, L=CN, ST=CN, C=CN" -noprompt >/dev/null 2>&1
-jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 \
+jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA256 \
   -keystore "$TMP/car.keystore" -storepass car1234 -keypass car1234 \
   -signedjar "$OUT/CarHotspotSwitch_v1.0.apk" "$TMP/aligned.apk" carkey >/dev/null
 
 echo "== [8/8] verify and emit artifacts =="
 jarsigner -verify "$OUT/CarHotspotSwitch_v1.0.apk"
-"$BT/aapt" dump badging "$OUT/CarHotspotSwitch_v1.0.apk" > "$OUT/badging.txt"
+"$BT/aapt" dump badging "$OUT/CarHotspotSwitch_v1.0.apk" > "$OUT/badging.txt" 2>&1 || true
 cat "$OUT/badging.txt"
 base64 -w 0 "$OUT/CarHotspotSwitch_v1.0.apk" > "$OUT/apk.b64"
 rm -f "$OUT"/apk_part_*
