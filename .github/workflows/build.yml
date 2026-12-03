@@ -22,6 +22,9 @@ jobs:
           distribution: temurin
           java-version: '8'
 
+      - name: Install 32-bit zlib for aapt
+        run: sudo apt-get install -y lib32z1
+
       - name: Build APK
         id: build
         continue-on-error: true
