@@ -22,7 +22,8 @@ jobs:
           distribution: temurin
           java-version: '8'
 
-      - name: Install 32-bit runtime for legacy build-tools
+      - name: Install 32-bit runtime for legacy build-tools (optional)
+        continue-on-error: true
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libc6-i386 lib32z1 lib32stdc++6
 
       - name: Build APK
