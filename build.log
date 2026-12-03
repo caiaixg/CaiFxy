@@ -47,13 +47,13 @@
 == [5/8] compile Java (source/target 1.7) ==
 + find /home/runner/work/CaiFxy/CaiFxy/src /home/runner/work/CaiFxy/CaiFxy/.buildtmp/gen -name '*.java' -print
 + javac -source 1.7 -target 1.7 -encoding UTF-8 -bootclasspath /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19/android.jar -classpath /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19/android.jar -d /home/runner/work/CaiFxy/CaiFxy/.buildtmp/classes @/home/runner/work/CaiFxy/CaiFxy/.buildtmp/sources.txt
-/home/runner/work/CaiFxy/CaiFxy/src/com/carunit/hotspot/HotspotController.java:186: error: cannot find symbol
-            config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA2_PSK);
-                                                                     ^
-  symbol:   variable WPA2_PSK
-  location: class KeyMgmt
-/home/runner/work/CaiFxy/CaiFxy/src/com/carunit/hotspot/HotspotWidget.java:59: error: incompatible types: int cannot be converted to CharSequence
-                enabled ? R.string.widget_on : R.string.widget_off);
-                        ^
-Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
-2 errors
+/home/runner/work/CaiFxy/CaiFxy/src/com/carunit/hotspot/HotspotWidget.java:24: error: local variable context is accessed from within inner class; needs to be declared final
+                        HotspotController controller = HotspotController.get(context);
+                                                                             ^
+/home/runner/work/CaiFxy/CaiFxy/src/com/carunit/hotspot/HotspotWidget.java:26: error: local variable context is accessed from within inner class; needs to be declared final
+                        controller.apply(context, enable);
+                                         ^
+/home/runner/work/CaiFxy/CaiFxy/src/com/carunit/hotspot/HotspotWidget.java:27: error: local variable context is accessed from within inner class; needs to be declared final
+                        updateAll(context);
+                                  ^
+3 errors
