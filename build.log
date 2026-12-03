@@ -1,0 +1,46 @@
++ set -euo pipefail
++++ dirname build.sh
+++ cd .
+++ pwd
++ ROOT=/home/runner/work/CaiFxy/CaiFxy
++ SDK=/home/runner/work/CaiFxy/CaiFxy/.sdk
++ TMP=/home/runner/work/CaiFxy/CaiFxy/.buildtmp
++ OUT=/home/runner/work/CaiFxy/CaiFxy/dist
++ rm -rf /home/runner/work/CaiFxy/CaiFxy/.buildtmp
++ mkdir -p /home/runner/work/CaiFxy/CaiFxy/.buildtmp /home/runner/work/CaiFxy/CaiFxy/dist /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools
++ echo '== [1/8] use system launcher icon =='
+== [1/8] use system launcher icon ==
++ echo '== [2/8] prepare Android API 19 platform =='
+== [2/8] prepare Android API 19 platform ==
+++ find /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms -name android.jar -type f -print -quit
++ '[' -z '' ']'
++ curl -fsSL --retry 2 -o /home/runner/work/CaiFxy/CaiFxy/.buildtmp/android19.zip https://dl.google.com/android/repository/android-19_r04.zip
++ unzip -q -o /home/runner/work/CaiFxy/CaiFxy/.buildtmp/android19.zip -d /home/runner/work/CaiFxy/CaiFxy/.buildtmp/platform
++++ find /home/runner/work/CaiFxy/CaiFxy/.buildtmp/platform -name android.jar -type f -print -quit
+++ dirname /home/runner/work/CaiFxy/CaiFxy/.buildtmp/platform/android-4.4.2/android.jar
++ PDIR=/home/runner/work/CaiFxy/CaiFxy/.buildtmp/platform/android-4.4.2
++ mkdir -p /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19
++ cp -R /home/runner/work/CaiFxy/CaiFxy/.buildtmp/platform/android-4.4.2/. /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19/
+++ find /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms -name android.jar -type f -print -quit
++ AJAR=/home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19/android.jar
++ test -n /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19/android.jar
++ echo '== [3/8] prepare build-tools 19.1.0 =='
+== [3/8] prepare build-tools 19.1.0 ==
+++ find /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools -name aapt -type f -print -quit
++ '[' -z '' ']'
++ curl -fsSL --retry 2 -o /home/runner/work/CaiFxy/CaiFxy/.buildtmp/bt.zip https://dl.google.com/android/repository/build-tools_r19.1-linux.zip
++ unzip -q -o /home/runner/work/CaiFxy/CaiFxy/.buildtmp/bt.zip -d /home/runner/work/CaiFxy/CaiFxy/.buildtmp/bt
++++ find /home/runner/work/CaiFxy/CaiFxy/.buildtmp/bt -name aapt -type f -print -quit
+++ dirname /home/runner/work/CaiFxy/CaiFxy/.buildtmp/bt/android-4.4.2/aapt
++ BDIR=/home/runner/work/CaiFxy/CaiFxy/.buildtmp/bt/android-4.4.2
++ mkdir -p /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0
++ cp -R /home/runner/work/CaiFxy/CaiFxy/.buildtmp/bt/android-4.4.2/. /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/
++++ find /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools -name aapt -type f -print -quit
+++ dirname /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/aapt
++ BT=/home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0
++ chmod +x /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/aapt /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/dx /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/zipalign
++ echo '== [4/8] generate R.java =='
+== [4/8] generate R.java ==
++ mkdir -p /home/runner/work/CaiFxy/CaiFxy/.buildtmp/gen /home/runner/work/CaiFxy/CaiFxy/.buildtmp/classes
++ /home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/aapt package -f -m -J /home/runner/work/CaiFxy/CaiFxy/.buildtmp/gen -M /home/runner/work/CaiFxy/CaiFxy/AndroidManifest.xml -S /home/runner/work/CaiFxy/CaiFxy/res -I /home/runner/work/CaiFxy/CaiFxy/.sdk/platforms/android-19/android.jar
+/home/runner/work/CaiFxy/CaiFxy/.sdk/build-tools/19.1.0/aapt: error while loading shared libraries: libz.so.1: cannot open shared object file: No such file or directory
