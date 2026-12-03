@@ -26,16 +26,22 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libc6-i386 lib32z1 lib32stdc++6
 
       - name: Build APK
-        run: bash -x build.sh
+        id: build
+        continue-on-error: true
+        run: bash -x build.sh > build.log 2>&1
 
-      - name: Commit build artifacts
+      - name: Commit artifacts and log
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f dist/CarHotspotSwitch_v1.0.apk dist/badging.txt dist/apk_part_*
+          git add -f build.log dist/CarHotspotSwitch_v1.0.apk dist/badging.txt dist/apk_part_* || true
           if git diff --cached --quiet; then
             echo "No artifact changes"
           else
-            git commit -m "build: APK artifact [skip ci]"
+            git commit -m "build artifacts [skip ci]"
             git push
           fi
+
+      - name: Fail if build failed
+        if: steps.build.outcome != 'success'
+        run: echo "Build failed, see build.log" && exit 1
