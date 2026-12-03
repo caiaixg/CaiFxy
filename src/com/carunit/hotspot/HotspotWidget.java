@@ -14,7 +14,7 @@ public class HotspotWidget extends AppWidgetProvider {
     public static final String ACTION_REFRESH = "com.carunit.hotspot.ACTION_REFRESH";
 
     @Override
-    public void onReceive(Context context, Intent intent) {
+    public void onReceive(final Context context, Intent intent) {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_TOGGLE.equals(action)) {
             final PendingResult pendingResult = goAsync();
