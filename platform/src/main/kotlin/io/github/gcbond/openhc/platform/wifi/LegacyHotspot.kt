@@ -63,19 +63,43 @@ object LegacyHotspot {
     }
 
     /**
-     * 生成一份热点配置：WPA2-PSK、2.4 GHz、由系统挑信道。
+     * 生成一份热点配置：WPA2-PSK/AES(CCMP)、2.4 GHz、由系统挑信道。
      *
-     * `apBand`、`apChannel` 是隐藏字段（不在公开 SDK 里），不写就是它们的默认值 0 = 2.4 GHz、0 = 由系统挑信道，
-     * 所以这里不用反射去设，只读的时候才反射（见 [bandHint]）。
+     * 关键点（安卓 4.4 实测，参照 AOSP 4.4 的 WifiApConfigStore / NetworkManagementService）：
+     * - `allowedKeyManagement` 必须置 WPA2_PSK 位。这个常量在 API 19 的 SDK 里是 @hide，运行时值是 4；
+     *   本模块用高版本 compileSdk 编译，直接引用 `WifiConfiguration.KeyMgmt.WPA2_PSK` 会拿到编译期的值，
+     *   与老系统不一致时 netd 会按 open 网络配置、热点开不起来。因此**运行时反射读常量值**，读不到再用 4。
+     * - `allowedPairwiseCiphers` / `allowedGroupCiphers` 必须置 CCMP（AES），否则 WPA2 的加密套件不完整，
+     *   部分 4.x ROM 的 netd 会拒绝启动 SoftAp。之前只设了 keyManagement，就是这里开不起来。
+     * - `apBand`、`apChannel` 是隐藏字段，不写即默认值 0 = 2.4 GHz、0 = 系统挑信道。
      */
     @Suppress("DEPRECATION")
     fun configuration(random: SecureRandom = SecureRandom()): WifiConfiguration {
         val config = WifiConfiguration()
         config.SSID = SSID_PREFIX + (1000 + random.nextInt(9000))
         config.preSharedKey = randomPassphrase(random)
-        config.allowedKeyManagement = BitSet().apply { set(WifiConfiguration.KeyMgmt.WPA2_PSK) }
+        config.allowedKeyManagement = BitSet().apply { set(wpa2PskBit()) }
+        // WPA2 必须用 CCMP(AES)：缺这两位时部分 4.x ROM 建热点失败。
+        // PairwiseCipher.CCMP / GroupCipher.CCMP 是公开常量、各 SDK 值稳定，直接引用编译期常量。
+        config.allowedPairwiseCiphers = BitSet().apply { set(WifiConfiguration.PairwiseCipher.CCMP) }
+        config.allowedGroupCiphers = BitSet().apply { set(WifiConfiguration.GroupCipher.CCMP) }
         return config
     }
+
+    /**
+     * WPA2_PSK 在 KeyMgmt 里的位号。优先运行时反射读（拿老系统上的真实值），读不到用 AOSP 4.4 的 4。
+     * `WifiConfiguration.KeyMgmt` 是静态内部类，常量是 `static final int`，反射 Field.get(null) 可拿到。
+     */
+    private fun wpa2PskBit(): Int = try {
+        val cls = Class.forName("android.net.wifi.WifiConfiguration\$KeyMgmt")
+        val field = cls.getField("WPA2_PSK")
+        (field.get(null) as? Int)?.takeIf { it >= 0 } ?: WPA2_PSK_FALLBACK
+    } catch (e: Exception) {
+        WPA2_PSK_FALLBACK
+    }
+
+    /** WPA2_PSK 位号兜底（AOSP 4.4 的值）。 */
+    private const val WPA2_PSK_FALLBACK = 4
 
     /** 读旧配置里的频段、信道（隐藏字段，反射读；读不到传 null）。频段 0 = 2.4 GHz、1 = 5 GHz。 */
     fun bandHint(config: WifiConfiguration?): io.github.gcbond.openhc.platform.wifi.HotspotBandHint? {
