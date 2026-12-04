@@ -1130,6 +1130,10 @@ class WirelessController(
                 current.phoneAddress?.let { address ->
                     if (wirelessPrefs.rememberPhone(address)) Log.i(TAG, "记下连成功的手机（${MacText.mask(address)}），之后会自动连它")
                 }
+                // 投屏画面开始显示时，按设置自动发一次播放键给手机（让手机上的音乐 App 开始播，不打开界面）。
+                if (MediaKeyPreferences(app).autoPlayOnProjection) {
+                    MediaKeys.autoPlay(current.keys)
+                }
             }
             is SessionEvent.VideoNegotiated -> {
                 current.touchNegotiated = event.video.touchInput
