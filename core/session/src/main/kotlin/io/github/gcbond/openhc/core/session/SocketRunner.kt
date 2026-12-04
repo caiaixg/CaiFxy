@@ -49,6 +49,18 @@ class SocketRunner(
         /** 每条连接轮流使用的读缓冲块数。 */
         val buffersPerConnection: Int = 2,
         val listenBacklog: Int = 4,
+        /**
+         * TCP 连接是否关掉 Nagle（设 TCP_NODELAY）。默认开（关掉 Nagle）：
+         * 触控、音频这些小包若走 Nagle，会等 ACK 攒包，引入最多几十毫秒的抖动；
+         * 视频是大包，不受影响。低延迟优先的场景应当关掉 Nagle。
+         */
+        val tcpNoDelay: Boolean = true,
+        /**
+         * TCP socket 的发送/接收缓冲（字节）。0 表示用系统默认。
+         * 无线热点、高带宽时延积的链路上，系统默认缓冲偏小会让吞吐上不去、视频卡顿；
+         * 适当调大能让 TCP 窗口更大、抗抖动。设不进去（系统上限更低）会被忽略，不影响连接。
+         */
+        val socketBufferBytes: Int = 0,
         /** [close] 等会话正常收尾的时间，以及收尾后等各线程退出的时间（毫秒）。 */
         val stopGraceMillis: Long = 3_000,
         /** 线程名前缀。 */
@@ -320,8 +332,9 @@ class SocketRunner(
         val connection = ConnectionResource(action.id, socket, options.buffersPerConnection, options.readBufferBytes)
         val thread = newThread(action.channel, action.id) {
             try {
-                socket.connect(InetSocketAddress(InetAddress.getByName(action.host), action.port), options.connectTimeoutMillis)
-            } catch (e: IOException) {
+            socket.connect(InetSocketAddress(InetAddress.getByName(action.host), action.port), options.connectTimeoutMillis)
+            tuneSocket(socket)
+        } catch (e: IOException) {
                 if (!connection.closed.get()) {
                     post(Input.Failed(action.id, "连接 ${action.host}:${action.port} 失败：${describe(e)}"))
                 }
@@ -335,6 +348,28 @@ class SocketRunner(
             return
         }
         thread.start()
+    }
+
+    /**
+     * 给刚建好的 TCP 连接设传输参数，尽量降低延迟、提高吞吐。
+     * 这些只是「建议」值，系统可能给得更多或更少，设不进去不影响连接，所以异常一律忽略。
+     */
+    private fun tuneSocket(socket: Socket) {
+        try {
+            socket.tcpNoDelay = options.tcpNoDelay
+        } catch (e: Exception) {
+            // 有的 ROM 不允许改，忽略。
+        }
+        if (options.socketBufferBytes > 0) {
+            try {
+                socket.receiveBufferSize = options.socketBufferBytes
+            } catch (e: Exception) {
+            }
+            try {
+                socket.sendBufferSize = options.socketBufferBytes
+            } catch (e: Exception) {
+            }
+        }
     }
 
     private fun write(action: SessionAction.Write) {
@@ -451,6 +486,7 @@ class SocketRunner(
             if (!listener.closed.get()) post(Input.Failed(action.id, "${action.channel.label}监听出错：${describe(e)}"))
             return
         }
+        tuneSocket(socket)
         val connection = ConnectionResource(action.acceptId, socket, options.buffersPerConnection, options.readBufferBytes)
         if (!register(connection, null)) {
             closeQuietly(socket)
