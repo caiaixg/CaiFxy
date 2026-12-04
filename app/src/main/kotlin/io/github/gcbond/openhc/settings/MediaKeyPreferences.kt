@@ -15,8 +15,17 @@ class MediaKeyPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_ENABLED, true)
         set(value) = prefs.edit { putBoolean(KEY_ENABLED, value) }
 
+    /**
+     * 投屏画面开始显示时，自动向手机发一次「播放」键，让手机上的音乐 App 开始播放（不打开界面）。默认关。
+     * 依赖按键通道：只有 [enabled] 开、且手机接受了 PLAY 时才会发；手机停在静音或没有音乐 App 时按了也不会响。
+     */
+    var autoPlayOnProjection: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_PLAY, false)
+        set(value) = prefs.edit { putBoolean(KEY_AUTO_PLAY, value) }
+
     private companion object {
         const val FILE = "openhc-media-keys"
         const val KEY_ENABLED = "enabled"
+        const val KEY_AUTO_PLAY = "auto_play_on_projection"
     }
 }
