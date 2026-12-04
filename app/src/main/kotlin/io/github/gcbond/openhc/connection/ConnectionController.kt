@@ -537,6 +537,10 @@ class ConnectionController(context: Context) {
                 current.inputReady = current.touchNegotiated && !current.tearingDown
                 if (current.keyNegotiated && !current.tearingDown) MediaKeys.ready(app, current.keys)
             }
+            // 投屏画面开始显示时，按设置自动发一次播放键给手机（让手机上的音乐 App 开始播，不打开界面）。
+            is SessionEvent.VideoStarted -> {
+                if (MediaKeyPreferences(app).autoPlayOnProjection) MediaKeys.autoPlay(current.keys)
+            }
             is SessionEvent.Ended -> if (current.tearingDown) maybeFinish(current) else teardown(current)
             else -> Unit
         }
