@@ -24,11 +24,25 @@ class BootStartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!BootStartPolicy.isBootBroadcast(intent.action)) return
         val app = context.applicationContext
-        if (app is OpenHcApp && BootStart.isSilent(app)) {
-            SilentBootWatch(app, goAsync()).start()
-        } else {
-            BootLaunchWatch(app, goAsync()).start()
-        }
+        // 用 goAsync() 握住广播，延迟 START_DELAY_MS 再启动：车机开机时蓝牙/WiFi 服务要几秒才就绪，
+        // 太早去读地址、开热点、等回连容易失败。
+        // 延迟结束后立刻 finish 广播：goAsync 持有上限约 10 秒，若再把它交给 Watch（自身还要等 5 秒）
+        // 会顶到上限被系统强制结束。这 5 秒里进程已被 goAsync 保活，之后启动界面/前台服务会让进程成为
+        // 前台进程，不再需要握着广播，所以 Watch 传 null。
+        val pending = goAsync()
+        Handler(Looper.getMainLooper()).postDelayed({
+            try {
+                if (app is OpenHcApp && BootStart.isSilent(app)) {
+                    SilentBootWatch(app, null).start()
+                } else {
+                    BootLaunchWatch(app, null).start()
+                }
+            } catch (e: RuntimeException) {
+                Log.e(BootStart.TAG, "开机延迟启动失败", e)
+            } finally {
+                pending.finish()
+            }
+        }, BootStartPolicy.START_DELAY_MS)
     }
 }
 
