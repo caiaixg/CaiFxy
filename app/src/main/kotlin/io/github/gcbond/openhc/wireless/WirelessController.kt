@@ -1006,7 +1006,13 @@ class WirelessController(
         val runner: SocketRunner = SocketRunner(
             bridge,
             { event -> onProtocolEvent(this, event) },
-            SocketRunner.Options(threadName = "OpenHC-Wireless-$id", log = { Log.i(TAG, "[$id] 执行器：$it") }),
+            SocketRunner.Options(
+                threadName = "OpenHC-Wireless-$id",
+                // 无线热点链路带宽时延积大，系统默认 socket 缓冲偏小会限吞吐、视频卡顿；
+                // 调大收发缓冲让 TCP 窗口更大。设不进去（系统上限更低）会被忽略，不影响连接。
+                socketBufferBytes = 256 * 1024,
+                log = { Log.i(TAG, "[$id] 执行器：$it") },
+            ),
         )
         val causes = WirelessEndTracker()
         var touchNegotiated = false
