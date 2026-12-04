@@ -406,7 +406,21 @@ internal class SettingsView(context: Context) : ScrollView(context) {
             prefs.enabled = it
             rebuild()
         }
-        return settingsGroup(context, context.getString(R.string.settings_media_keys), showTitle = !railMode, rows = listOf(row))
+        val autoPlayRow = switchRow(
+            context = context,
+            title = context.getString(R.string.settings_auto_play_title),
+            description = context.getString(R.string.settings_auto_play_hint),
+            checked = prefs.autoPlayOnProjection,
+        ) {
+            prefs.autoPlayOnProjection = it
+            rebuild()
+        }
+        return settingsGroup(
+            context,
+            context.getString(R.string.settings_media_keys),
+            showTitle = !railMode,
+            rows = listOf(row, autoPlayRow),
+        )
     }
 
     // ---------- 连接方式 ----------
