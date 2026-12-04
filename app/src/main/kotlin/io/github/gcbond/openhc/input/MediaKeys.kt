@@ -31,6 +31,8 @@ object MediaKeys {
         internal var keysReady = false
         internal var mediaFocus = false
         internal var retired = false
+        /** 这次连接是否已经自动发过播放键（每次连接只发一次）。 */
+        internal var autoPlaySent = false
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -56,6 +58,28 @@ object MediaKeys {
             forwarder.ready = true
             Log.i(TAG, "按键已就绪（${target.label}）：方向盘、媒体键转给手机；替手机拿着媒体焦点：${yesNo(target.mediaFocus)}")
             updateSession("按键就绪")
+        }
+    }
+
+    /**
+     * 投屏画面开始显示时自动发一次「播放」键给手机（让手机上的音乐 App 开始播，不打开界面）。
+     * 只在按键通道就绪、且这个 target 还是当前连接时发；每个连接最多发一次。
+     * 主线程调用，键投到协议线程上经回控发出（和方向盘切歌走同一条路）。
+     */
+    fun autoPlay(target: Target) {
+        main.post {
+            if (target.retired || !target.keysReady || this.target !== target) {
+                Log.i(TAG, "自动播放跳过（${target.label}）：按键通道没就绪或连接已结束")
+                return@post
+            }
+            if (target.autoPlaySent) {
+                Log.i(TAG, "自动播放跳过（${target.label}）：这次连接已经发过")
+                return@post
+            }
+            target.autoPlaySent = true
+            val result = forwarder.onCommand(MediaKeyForwarder.Command.PLAY)
+            Log.i(TAG, "投屏开始，自动向手机发播放键（${target.label}）：${result.note}")
+            deliver(result)
         }
     }
 
